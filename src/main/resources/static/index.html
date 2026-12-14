@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration - Spring Boot + JPA</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 40px; }
+        .container { max-width: 750px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; }
+        .form-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+        button { padding: 10px 20px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #218838; }
+        .delete-btn { background-color: #dc3545; padding: 6px 12px; font-size: 12px; }
+        .delete-btn:hover { background-color: #c82333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        .badge { background: #e9ecef; padding: 4px 8px; border-radius: 4px; font-size: 12px; color: #555; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>User Registration (Spring Boot + JPA + ModelMapper)</h2>
+
+    <!-- User Input Form -->
+    <div class="form-group">
+        <input type="text" id="fullName" placeholder="Enter Full Name" required>
+        <input type="email" id="email" placeholder="Enter Email" required>
+        <input type="password" id="secretPassword" placeholder="Enter Password" required>
+        <button onclick="saveUser()">Add User</button>
+    </div>
+
+    <!-- Saved Users List Table -->
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Full Name (@Qualifier)</th>
+            <th>Email</th>
+            <th>Password Status</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody id="userTableBody">
+        <!-- JavaScript yahan MySQL ka data load karega -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080/api/users";
+
+    // 1. Page load hote hi MySQL se saare saved users fetch karega
+    window.onload = loadUsers;
+
+    async function loadUsers() {
+        const response = await fetch(API_URL); // GET /api/users call karta hai
+        const users = await response.json();
+
+        const tableBody = document.getElementById("userTableBody");
+        tableBody.innerHTML = ""; // Purani table clear karta hai
+
+        users.forEach(user => {
+            const row = `
+                <tr>
+                    <td>${user.id}</td>
+                    <td><strong>${user.fullName}</strong></td>
+                    <td>${user.email}</td>
+                    <td><span class="badge">Hidden by ModelMapper</span></td>
+                    <td><button class="delete-btn" onclick="deleteUser(${user.id})">Delete</button></td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    }
+
+    // 2. Form se data lekar Spring Boot backend ko POST karega
+    async function saveUser() {
+        const fullName = document.getElementById("fullName").value;
+        const email = document.getElementById("email").value;
+        const secretPassword = document.getElementById("secretPassword").value;
+
+        if (!fullName || !email || !secretPassword) {
+            alert("Please fill all fields!");
+            return;
+        }
+
+        const userData = { fullName, email, secretPassword };
+
+        await fetch(API_URL, {
+            method: "POST", // UserController ke @PostMapping ko call karta hai
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(userData)
+        });
+
+        // Input boxes khali karega aur table refresh karega
+        document.getElementById("fullName").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("secretPassword").value = "";
+        loadUsers();
+    }
+
+    // 3. ID ke base par user delete karega
+    async function deleteUser(id) {
+        await fetch(`${API_URL}/${id}`, {
+            method: "DELETE" // UserController ke @DeleteMapping("/{id}") ko call karta hai
+        });
+        loadUsers(); // Delete hone ke baad table update karega
+    }
+</script>
+
+</body>
+</html>
